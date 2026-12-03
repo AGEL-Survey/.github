@@ -5,8 +5,20 @@ Open-source tools for the **AGEL** strong-lens survey: reducing the HST imaging,
 | Repository | What it does | Docs |
 |---|---|---|
 | [**agel_hst_pipeline**](https://github.com/AGEL-Survey/agel_hst_pipeline) | HST imaging reduction: raw exposures to drizzled mosaics, aligned filters, lenstronomy-ready cutouts and postage stamps | [Read the Docs](https://agel-hst-pipeline.readthedocs.io/en/latest/) |
-| [**kcwi_lensfit**](https://github.com/AGEL-Survey/kcwi_lensfit) (`kcwilensfit`) | Redshifts and stellar kinematics of lenses and lensed sources from Keck KCWI/KCRM cubes | [Read the Docs](https://agel-kcwi-fitter.readthedocs.io/en/latest/) |
+| [**AGEL_kcwi_fitter**](https://github.com/AGEL-Survey/AGEL_kcwi_fitter) (`kcwilensfit`) | Redshifts and stellar kinematics of lenses and lensed sources from Keck KCWI/KCRM cubes | [Read the Docs](https://agel-kcwi-fitter.readthedocs.io/en/latest/) |
 | [**AGEL_data_compliance**](https://github.com/AGEL-Survey/AGEL_data_compliance) (`agel-data-compliance`) | Checks data-product file names against the AGEL Data Guidelines | [Read the Docs](https://agel-data-compliance.readthedocs.io/en/latest/) |
+
+
+## Moving an existing repo into the organization
+
+1. **Transfer it** on GitHub: repo → *Settings → General → Danger Zone → Transfer ownership* → `AGEL-Survey`. History, issues and settings come along, and the old URL redirects.
+2. **Repoint your local clone** (VS Code's commit, push and pull then work as before):
+   ```bash
+   git remote set-url origin https://github.com/AGEL-Survey/<repo>.git
+   git fetch origin && git status
+   ```
+3. **Check access**: you need org membership plus Write (or Admin) on the repo. A 403 on push usually means your token or SSH key needs authorizing for the org (SSO), or `main` is protected and needs a PR.
+4. **Reconnect Read the Docs** to the repo at its new location.
 
 ## How the pieces fit together
 
