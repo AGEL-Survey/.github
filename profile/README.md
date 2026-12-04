@@ -1,12 +1,14 @@
 # AGEL software
 
-Open-source tools for the **AGEL** strong-lens survey: reducing the HST imaging, measuring redshifts and velocity dispersions from Keck/KCWI spectroscopy, and keeping every released data product consistently named and traceable.
+Open-source tools for the **AGEL** strong-lens survey: cross-matching the sample against public archives, reducing the HST imaging, measuring redshifts and velocity dispersions from Keck/KCWI spectroscopy, publishing data products to the survey's databases, and keeping every released data product consistently named and traceable.
 
 | Repository | What it does | Docs |
 |---|---|---|
 | [**agel_hst_pipeline**](https://github.com/AGEL-Survey/agel_hst_pipeline) | HST imaging reduction: raw exposures to drizzled mosaics, aligned filters, lenstronomy-ready cutouts and postage stamps | [Read the Docs](https://agel-hst-pipeline.readthedocs.io/en/latest/) |
 | [**AGEL_kcwi_fitter**](https://github.com/AGEL-Survey/AGEL_kcwi_fitter) (`kcwilensfit`) | Redshifts and stellar kinematics of lenses and lensed sources from Keck KCWI/KCRM cubes | [Read the Docs](https://agel-kcwi-fitter.readthedocs.io/en/latest/) |
 | [**AGEL_data_compliance**](https://github.com/AGEL-Survey/AGEL_data_compliance) (`agel-data-compliance`) | Checks data-product file names against the AGEL Data Guidelines | [Read the Docs](https://agel-data-compliance.readthedocs.io/en/latest/) |
+| [**agel_xmatch**](https://github.com/AGEL-Survey/agel_xmatch) | Cross-matches the AGEL catalog against JWST, Chandra and other public archives, downloads the matches and makes postage stamps | [Read the Docs](https://agel-xmatch.readthedocs.io/en/latest/) |
+| [**agel_db_upload**](https://github.com/AGEL-Survey/agel_db_upload) (`agel-db-upload`) | Command-line tools that sync HST postage stamps into Airtable and Harvard Dataverse, and attach Google Drive files to Airtable records | [Read the Docs](https://agel-db-upload.readthedocs.io/en/latest/) |
 
 
 ## Moving an existing repo into the organization
@@ -34,9 +36,15 @@ Open-source tools for the **AGEL** strong-lens survey: reducing the HST imaging,
                               ▼
                     AGEL_data_compliance
               (same rules the AGEL TOM enforces)
+                              │
+                              ▼
+                       agel_db_upload
+            (HST stamps → Airtable / Dataverse)
+
+  AGEL catalog ──► agel_xmatch ──► archive matches, JWST/Chandra stamps
 ```
 
-The two science pipelines are independent and can be used on their own. `AGEL_data_compliance` is the shared piece: the HST pipeline calls it at the end of every target to check its output names, and the AGEL TOM uses the same package, so all of them enforce exactly the same rules. It is optional for the pipeline; if it isn't installed, the name check is skipped with a note in the target README.
+The science pipelines are independent and can be used on their own. `agel_xmatch` is a standalone archive-matching tool and shares no code with the others. `agel_db_upload` sits at the end of the HST chain: it uses `AGEL_data_compliance` (installed as a dependency) to check every file name before anything is uploaded. `AGEL_data_compliance` is the shared piece: the HST pipeline calls it at the end of every target to check its output names, and the AGEL TOM uses the same package, so all of them enforce exactly the same rules. It is optional for the pipeline; if it isn't installed, the name check is skipped with a note in the target README.
 
 ---
 
@@ -128,19 +136,66 @@ res.verdict   # 'pass' | 'warn' | 'fail'
 
 ---
 
+## agel_xmatch
+
+Cross-matches a target catalog (built for the AGEL lens sample) against public astronomical archives, downloads the matched data, and makes postage stamps. Queries go through `astroquery`: **JWST** via MAST, and **Chandra, XRISM, XMM-Newton, eROSITA and Swift** via HEASARC.
+
+**Highlights**
+- **Four resumable stages:** cross-match, filter, download, stamps. Any stage can be skipped or re-run, and `--clean` removes the large full-field FITS files afterwards.
+- **Filter selection for JWST:** scores observations by calibration level, instrument priority and wavelength spread to pick the best one to three filters per source for false-colour imaging.
+- **Postage stamps:** grayscale, two-colour or RGB, with a scalebar, redshift titles and per-source field-of-view and stretch overrides.
+- **Notebooks for results:** `archive_matches/` holds Jupyter notebooks to browse cross-match tables, preview images, summaries and stamps.
+- **Example data included:** a four-target catalog and a trimmed sample of results in `examples/`. Downloaded data and run output are not stored in the repo.
+
+```bash
+conda env create -f environment.yml && conda activate agel-xmatch
+python archive_pipeline.py --archive jwst chandra --catalog my_targets.csv --output-dir results
+export AGEL_XMATCH_DIR=$PWD/results && jupyter lab archive_matches/
+```
+
+Requires Python ≥ 3.9 and an internet connection. A MAST token is only needed for proprietary data.
+
+---
+
+## agel_db_upload
+
+Automation scripts that move AGEL data products into the survey's public-facing stores. Credentials live in a local `.env` file (copy `example.env`) and are never committed.
+
+| Command | Purpose |
+|---|---|
+| `agel-upload-airtable` | Upload the newest local HST postage stamp per target into an Airtable attachment field |
+| `agel-upload-dataverse` | Keep exactly one newest stamp per target in a Harvard Dataverse dataset (changes go to a draft only) |
+| `agel-upload-drive-sync` | Attach Google Drive files (via rclone share links) to Airtable records by filename |
+| `agel-upload-diagnose` | Check why Airtable writes are failing, without changing any data |
+
+**Highlights**
+- **Dry runs first:** the Airtable and Dataverse uploaders can run against a CSV export or the published dataset without a token.
+- **Name checks:** files are screened with `AGEL_data_compliance` before upload; non-compliant names are skipped by default (`--compliance enforce|warn|off`).
+- **No data in the repo:** it ships code, docs and tests only.
+
+```bash
+pip install -e .            # installs AGEL_data_compliance from GitHub as a dependency
+cp example.env .env         # fill in your tokens; never commit it
+agel-upload-diagnose <objname>
+```
+
+See the repo's `docs/` for setup of each service and troubleshooting.
+
+---
+
 ## Status and conventions
 
-| | `agel_hst_pipeline` | `kcwi_lensfit` | `AGEL_data_compliance` |
-|---|---|---|---|
-| Version | see repo | 0.2.0 | 0.2.0 |
-| Interface | CLI + Tk GUI | CLI + Tk GUI | CLI + Python API |
-| Licence | MIT | MIT | MIT |
+| | `agel_hst_pipeline` | `kcwi_lensfit` | `AGEL_data_compliance` | `agel_xmatch` | `agel_db_upload` |
+|---|---|---|---|---|---|
+| Version | 0.1.0 | 0.2.0 | 0.2.0 | 0.1.0 | 0.1.0 |
+| Interface | CLI + Tk GUI | CLI + Tk GUI | CLI + Python API | CLI + notebooks | CLI |
+| Licence | MIT | MIT | MIT | MIT | MIT |
 
-All three repos have Sphinx documentation hosted on Read the Docs and follow the AGEL data-product naming conventions.
+All five repos have Sphinx documentation hosted on Read the Docs, and the science and upload tools follow the AGEL data-product naming conventions.
 
 ## Getting help and contributing
 
-Please open an issue in the relevant repo. For `kcwi_lensfit`, include your `config_used.json` and the log. Each repo's `tests/` (or `selftest.py` for the HST pipeline) should pass before a pull request.
+Please open an issue in the relevant repo. For `kcwi_lensfit`, include your `config_used.json` and the log. Each repo's `tests/` (or `selftest.py` for the HST pipeline; `agel_xmatch` has no test suite yet) should pass before a pull request.
 
 ## Acknowledgements
 
