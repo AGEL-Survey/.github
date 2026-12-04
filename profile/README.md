@@ -11,7 +11,13 @@ Open-source tools for the **AGEL** strong-lens survey: cross-matching the sample
 | [**agel_db_upload**](https://github.com/AGEL-Survey/agel_db_upload) (`agel-db-upload`) | Command-line tools that sync HST postage stamps into Airtable and Harvard Dataverse, and attach Google Drive files to Airtable records | [Read the Docs](https://agel-db-upload.readthedocs.io/en/latest/) |
 
 
-## Moving an existing repo into the organization
+## Adding an existing repo to the organization
+
+There are two ways to bring a repo in. Pick based on who should maintain it going forward.
+
+### Option A: transfer ownership (recommended for shared pipelines)
+
+Best for general reduction and fitting pipelines that feed data releases, where the organization should own the canonical copy.
 
 1. **Transfer it** on GitHub: repo → *Settings → General → Danger Zone → Transfer ownership* → `AGEL-Survey`. History, issues and settings come along, and the old URL redirects.
 2. **Repoint your local clone** (VS Code's commit, push and pull then work as before):
@@ -21,6 +27,17 @@ Open-source tools for the **AGEL** strong-lens survey: cross-matching the sample
    ```
 3. **Check access**: you need org membership plus Write (or Admin) on the repo. A 403 on push usually means your token or SSH key needs authorizing for the org (SSO), or `main` is protected and needs a PR.
 4. **Reconnect Read the Docs** to the repo at its new location.
+
+### Option B: import a copy and keep your original
+
+Best if you want to keep your own repo (for example a personal or in-progress project) and publish a copy under the organization. GitHub's *Import repository* (`github.com/new/import`) or a fresh push to an empty org repo creates a **separate, independent repo**; it is not linked to the original.
+
+- The copy can have the **same name** as your original, because your account and `AGEL-Survey` are separate namespaces. You only need a different name if you want to tell them apart.
+- The two repos **do not sync**. Choose one as the working copy and make future changes there. If you keep developing the original, you must push those changes to the organization copy yourself, or the two will drift apart.
+- Issues, pull requests, stars and the redirect from the old URL do **not** come across. Only the code and git history do.
+- Connect Read the Docs to the organization copy, and point any `pip install git+https://...` links and badges at it.
+
+To keep both up to date from one clone, add the organization repo as a second remote (`git remote add org https://github.com/AGEL-Survey/<repo>.git`) and run `git push org main` alongside your normal push. Otherwise, stop using the original.
 
 ## How the pieces fit together
 
