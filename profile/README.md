@@ -9,6 +9,7 @@ Open-source tools for the **AGEL** strong-lens survey: cross-matching the sample
 | [**AGEL_data_compliance**](https://github.com/AGEL-Survey/AGEL_data_compliance) (`agel-data-compliance`) | Checks data-product file names against the AGEL Data Guidelines | [Read the Docs](https://agel-data-compliance.readthedocs.io/en/latest/) |
 | [**agel_xmatch**](https://github.com/AGEL-Survey/agel_xmatch) | Cross-matches the AGEL catalog against JWST, Chandra and other public archives, downloads the matches and makes postage stamps | [Read the Docs](https://agel-xmatch.readthedocs.io/en/latest/) |
 | [**agel_db_upload**](https://github.com/AGEL-Survey/agel_db_upload) (`agel-db-upload`) | Command-line tools that sync HST postage stamps into Airtable and Harvard Dataverse, and attach Google Drive files to Airtable records | [Read the Docs](https://agel-db-upload.readthedocs.io/en/latest/) |
+| [**AGEL_lensing-db-dashboard**](https://github.com/Doct3rWatson/AGEL_lensing-db-dashboard) | Interactive all-sky map and charts of confirmed lenses, for GitHub Pages. **A visualization page, not a data-processing package.** Maintained in a personal repo | [Read the Docs](https://agel-lensing-db-dashboard.readthedocs.io/en/latest/) |
 
 
 ## Adding an existing repo to the organization
@@ -59,9 +60,11 @@ To keep both up to date from one clone, add the organization repo as a second re
             (HST stamps → Airtable / Dataverse)
 
   AGEL catalog ──► agel_xmatch ──► archive matches, JWST/Chandra stamps
+
+  spec_conf_lens_db.csv ──► AGEL_lensing-db-dashboard ──► web page (GitHub Pages)
 ```
 
-The science pipelines are independent and can be used on their own. `agel_xmatch` is a standalone archive-matching tool and shares no code with the others. `agel_db_upload` sits at the end of the HST chain: it uses `AGEL_data_compliance` (installed as a dependency) to check every file name before anything is uploaded. `AGEL_data_compliance` is the shared piece: the HST pipeline calls it at the end of every target to check its output names, and the AGEL TOM uses the same package, so all of them enforce exactly the same rules. It is optional for the pipeline; if it isn't installed, the name check is skipped with a note in the target README.
+The science pipelines are independent and can be used on their own. `agel_xmatch` is a standalone archive-matching tool and shares no code with the others. `AGEL_lensing-db-dashboard` is a separate, static web page that plots a CSV table of lens systems; it processes nothing and shares no code with the pipelines. `agel_db_upload` sits at the end of the HST chain: it uses `AGEL_data_compliance` (installed as a dependency) to check every file name before anything is uploaded. `AGEL_data_compliance` is the shared piece: the HST pipeline calls it at the end of every target to check its output names, and the AGEL TOM uses the same package, so all of them enforce exactly the same rules. It is optional for the pipeline; if it isn't installed, the name check is skipped with a note in the target README.
 
 ---
 
@@ -197,6 +200,23 @@ agel-upload-diagnose <objname>
 ```
 
 See the repo's `docs/` for setup of each service and troubleshooting.
+
+---
+
+## AGEL_lensing-db-dashboard
+
+An interactive web page showing the spectroscopically confirmed gravitational lens systems discovered over the years: an all-sky map (Mollweide, Aitoff or Hammer), a source-versus-deflector redshift plot, and discovery counts by type. A year slider steps through the discoveries, and each point links to its paper on ADS.
+
+> **This is a visualization page, not a data-processing package.** It is one HTML file plus one CSV (`spec_conf_lens_db.csv`, about 720 systems), drawn in the browser with Chart.js and published through GitHub Pages. It does no reduction, fitting or analysis, and there is nothing to install.
+
+```bash
+git clone https://github.com/Doct3rWatson/AGEL_lensing-db-dashboard.git
+cd AGEL_lensing-db-dashboard && python3 -m http.server 8000     # open http://localhost:8000/
+```
+
+To update the plot, add rows to the CSV and push. Dated earlier versions of the page are kept in `archive/`.
+
+**Ownership:** this repo is maintained by Courtney Watson under `Doct3rWatson`, not transferred to the organization. Issues and pull requests go to that repo.
 
 ---
 
